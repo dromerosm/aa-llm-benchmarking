@@ -1,17 +1,21 @@
 version: 2
 updates:
+  # Minor and patch updates arrive as one weekly PR, so they no longer
+  # conflict with each other over package-lock.json. Major updates still
+  # get their own PR, to be reviewed one at a time.
   - package-ecosystem: npm
     directory: "/"
     schedule:
       interval: weekly
-    open-pull-requests-limit: 5
-    labels:
-      - dependencies
+    open-pull-requests-limit: 3
+    groups:
+      npm-minor-patch:
+        update-types: [minor, patch]
 
   - package-ecosystem: github-actions
     directory: "/"
     schedule:
       interval: weekly
-    labels:
-      - dependencies
-      - github-actions
+    groups:
+      actions:
+        patterns: ["*"]

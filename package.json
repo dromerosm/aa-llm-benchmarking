@@ -35,7 +35,7 @@
   "license": "MIT",
   "devDependencies": {
     "chrome-launcher": "^1.2.2",
-    "lighthouse": "^12.8.2",
+    "lighthouse": "^13.7.0",
     "wrangler": "^4.171.0"
   }
 }

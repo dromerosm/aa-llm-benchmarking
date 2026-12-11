@@ -227,7 +227,7 @@ function renderSummary() {
     {
       label: "Fastest Output",
       model: rankByMetric(state.models, "outputSpeed", "desc"),
-      subtitle: "Median tokens per second",
+      subtitle: "Output tokens per second",
       metric: (model) => formatMetric(model.outputSpeed, " tok/s"),
     },
     {
@@ -342,7 +342,7 @@ function getColumns() {
     },
     {
       key: "outputSpeed",
-      label: "Median Tokens/s",
+      label: "Output Speed (tok/s)",
       render: (model) =>
         metricCell(model.outputSpeed, (value) => formatMetric(value, " tok/s")),
     },

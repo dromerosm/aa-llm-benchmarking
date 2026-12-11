@@ -277,6 +277,17 @@ The free responses leave out some fields the legacy API sent:
 The Worker rebuilds the 3:1 blended price from input and output prices and
 ranks each media leaderboard by ELO. The other fields are no longer shown.
 
+Speed and latency come from `performance_v3` (`mean_output_tokens_per_second`,
+`mean_time_to_first_token_seconds`, `mean_time_to_first_answer_token_seconds`).
+The older `performance` object returns null from December 10, 2026. The v3
+values average the run medians of each benchmark workload over the past 5 days
+([methodology](https://artificialanalysis.ai/methodology/performance-benchmarking)),
+so they are not directly comparable with the old medians. `performance_v3` is
+null when a model has no measurements in the latest window.
+
+The free tier documents `artificial_analysis_coding_index` as always null, so
+the Coding column stays empty on free keys.
+
 ## Data Model
 
 The internal models Worker returns normalized upstream data shaped for the frontend and injects it into the HTML payload served by the public Worker:

@@ -240,15 +240,16 @@
             <details open>
               <summary>Output Speed</summary>
               <p>
-                Tokens per second received while the model is generating tokens,
-                after the first chunk has arrived.
+                Output tokens per second, reasoning tokens included, measured over
+                the full request from the moment it is sent. Artificial Analysis
+                averages its benchmark workloads over the past 5 days.
               </p>
             </details>
             <details>
               <summary>Latency (Time to First Token)</summary>
               <p>
-                Time between sending the request and receiving the first token.
-                For non-streaming models, this reflects time to completion.
+                Time between sending the request and receiving the first token,
+                reasoning tokens included.
               </p>
             </details>
             <details>

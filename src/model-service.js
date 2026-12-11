@@ -24,7 +24,9 @@ function blendedPrice(input, output) {
 function normalizeModel(model) {
   const evaluations = model.evaluations || {};
   const pricing = model.pricing || {};
-  const performance = model.performance || {};
+  // performance_v3 replaced the median performance fields, which return null
+  // from December 10, 2026. Free keys get the headline means only.
+  const performance = model.performance_v3 || {};
   const priceInput = pricing.price_1m_input_tokens ?? null;
   const priceOutput = pricing.price_1m_output_tokens ?? null;
 
@@ -40,9 +42,9 @@ function normalizeModel(model) {
     priceBlended: blendedPrice(priceInput, priceOutput),
     priceInput,
     priceOutput,
-    outputSpeed: normalizeOptionalMetric(performance.median_output_tokens_per_second),
-    latency: normalizeOptionalMetric(performance.median_time_to_first_token_seconds),
-    firstAnswerToken: normalizeOptionalMetric(performance.median_time_to_first_answer_token_seconds),
+    outputSpeed: normalizeOptionalMetric(performance.mean_output_tokens_per_second),
+    latency: normalizeOptionalMetric(performance.mean_time_to_first_token_seconds),
+    firstAnswerToken: normalizeOptionalMetric(performance.mean_time_to_first_answer_token_seconds),
     detailsUrl: model.slug
       ? `https://artificialanalysis.ai/models/${model.slug}`
       : null,

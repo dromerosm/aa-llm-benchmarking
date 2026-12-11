@@ -1057,7 +1057,7 @@ function buildTooltipMarkup(model, colors) {
     ["Blended USD/1M", formatTooltipMetric(model.priceBlended, "money")],
     ["Input USD/1M", formatTooltipMetric(model.priceInput, "money")],
     ["Output USD/1M", formatTooltipMetric(model.priceOutput, "money")],
-    ["Median Tokens/s", formatTooltipMetric(model.outputSpeed, null, " tok/s")],
+    ["Output Speed (tok/s)", formatTooltipMetric(model.outputSpeed, null, " tok/s")],
     ["Latency", formatTooltipMetric(model.latency, null, " s")],
     ["First Answer", formatTooltipMetric(model.firstAnswerToken, null, " s")],
   ];

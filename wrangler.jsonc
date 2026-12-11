@@ -2,7 +2,7 @@
   "$schema": "./node_modules/wrangler/config-schema.json",
   "name": "aa-llm-benchmarking",
   "main": "src/worker.js",
-  "compatibility_date": "2026-04-17",
+  "compatibility_date": "2026-12-11",
   "services": [
     {
       "binding": "MODELS_SERVICE",
@@ -10,7 +10,11 @@
     }
   ],
   "observability": {
-    "enabled": true
+    "enabled": true,
+    "traces": {
+      "enabled": true,
+      "head_sampling_rate": 0.1
+    }
   },
   "routes": [
     {

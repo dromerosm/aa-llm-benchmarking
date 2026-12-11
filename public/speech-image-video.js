@@ -10,7 +10,7 @@ const state = {
   expandedColumns: false,
 };
 
-const SESSION_CACHE_KEY = "aa-media-payload-v1";
+const SESSION_CACHE_KEY = "aa-media-payload-v2";
 const BOOTSTRAP_PAYLOAD_ID = "aa-media-payload";
 
 const elements = {
@@ -67,25 +67,57 @@ function formatUpdatedLabel(dateString) {
   }).format(new Date(dateString))}`;
 }
 
+// Artificial Analysis keeps per-model pages for text to speech only; the other
+// media models link to the leaderboard they come from.
+const LEADERBOARD_PATHS = {
+  "text-to-image": "/image/leaderboard/text-to-image",
+  "image-editing": "/image/leaderboard/editing",
+  "text-to-speech": "/text-to-speech/leaderboard/provider-voice",
+  "speech-to-speech": "/speech-to-speech",
+  "speech-to-text": "/speech-to-text",
+  "text-to-video": "/video/leaderboard/text-to-video",
+  "image-to-video": "/video/leaderboard/image-to-video",
+  "text-to-video-audio": "/video/leaderboard/text-to-video",
+  "image-to-video-audio": "/video/leaderboard/image-to-video",
+  "music/instrumental": "/music/leaderboard/instrumental",
+  "music/with-vocals": "/music/leaderboard/vocals",
+};
+
 function getDetailsUrl(entry) {
-  if (!entry?.slug) {
-    return null;
+  if (entry?.endpointId === "text-to-speech" && entry.slug) {
+    return `https://artificialanalysis.ai/text-to-speech/models/${encodeURIComponent(entry.slug)}`;
   }
 
-  const sectionByEndpoint = {
-    "text-to-image": "image",
-    "image-editing": "image",
-    "text-to-speech": "text-to-speech",
-    "text-to-video": "video",
-    "image-to-video": "video",
-  };
+  const path = LEADERBOARD_PATHS[entry?.endpointId];
+  return path ? `https://artificialanalysis.ai${path}` : null;
+}
 
-  const section = sectionByEndpoint[entry.endpointId];
-  if (!section) {
-    return null;
+function formatShare(value, digits) {
+  if (value === null || value === undefined || Number.isNaN(value)) {
+    return "—";
   }
 
-  return `https://artificialanalysis.ai/${section}/models/${encodeURIComponent(entry.slug)}`;
+  return `${(value * 100).toFixed(digits)}%`;
+}
+
+// ELO is a rating; the speech benchmarks are published as 0-1 shares.
+function formatScore(value, metric) {
+  if (metric === "ELO") {
+    return formatMetric(value);
+  }
+
+  return formatShare(value, metric === "AA-WER" ? 2 : 1);
+}
+
+function formatOtherScores(entry) {
+  const parts = [];
+  if (entry.fdbScore !== null && entry.fdbScore !== undefined) {
+    parts.push(`Full-Duplex-Bench ${formatShare(entry.fdbScore, 1)}`);
+  }
+  if (entry.tauVoiceScore !== null && entry.tauVoiceScore !== undefined) {
+    parts.push(`τ-Voice ${formatShare(entry.tauVoiceScore, 1)}`);
+  }
+  return parts.length ? parts.join(" · ") : "—";
 }
 
 function readCachedPayload() {
@@ -131,7 +163,12 @@ function readBootstrapPayload() {
 }
 
 function compareValues(left, right, direction) {
-  if (left === null || left === undefined) {
+  const leftMissing = left === null || left === undefined;
+  const rightMissing = right === null || right === undefined;
+  if (leftMissing && rightMissing) {
+    return 0;
+  }
+  if (leftMissing) {
     return 1;
   }
   if (right === null || right === undefined) {
@@ -217,33 +254,37 @@ function renderHeroSpotlight() {
   `;
 }
 
-function topEloCard(endpointId, label) {
+function topScoreCard(endpointId, label) {
   const top = rankByMetric(
     state.entries.filter((entry) => entry.endpointId === endpointId),
-    "elo",
-    "desc",
+    "rank",
+    "asc",
   );
 
   return {
     label,
     title: top?.name || "N/A",
     subtitle: top ? `${top.creator} · ${top.endpointLabel}` : "No data",
-    metric: top ? formatMetric(top.elo) : "—",
+    metric: top ? formatScore(top.score, top.scoreMetric) : "—",
   };
 }
 
 function renderSummary() {
   const topCreator = getMostRepresentedCreator(state.entries);
 
-  // ELO is only comparable inside one leaderboard, so show a leader per modality.
+  // Scores are only comparable inside one leaderboard, so show one leader each.
   const cards = [
-    topEloCard("text-to-image", "Top Image ELO"),
-    topEloCard("text-to-video", "Top Video ELO"),
-    topEloCard("text-to-speech", "Top Speech ELO"),
+    topScoreCard("text-to-image", "Top Image ELO"),
+    topScoreCard("text-to-video", "Top Video ELO"),
+    topScoreCard("text-to-video-audio", "Top Video with Audio ELO"),
+    topScoreCard("text-to-speech", "Top Speech ELO"),
+    topScoreCard("speech-to-speech", "Top Speech to Speech (Big Bench Audio)"),
+    topScoreCard("speech-to-text", "Lowest Transcription Error (AA-WER)"),
+    topScoreCard("music/with-vocals", "Top Music ELO"),
     {
       label: "Most Represented Creator",
       title: topCreator?.[0] || "N/A",
-      subtitle: topCreator ? "Entries across all remaining endpoints" : "No data",
+      subtitle: topCreator ? "Entries across all media endpoints" : "No data",
       metric: topCreator ? formatMetric(topCreator[1]) : "—",
     },
   ];
@@ -339,9 +380,14 @@ function getColumns() {
       render: (entry) => `<span class="creator-pill">${escapeHtml(entry.creator)}</span>`,
     },
     {
-      key: "elo",
-      label: "AA ELO",
-      render: (entry) => metricCell(entry.elo, (value) => formatMetric(value)),
+      key: "score",
+      label: "Score",
+      render: (entry) => metricCell(entry.score, (value) => formatScore(value, entry.scoreMetric)),
+    },
+    {
+      key: "scoreMetric",
+      label: "Metric",
+      render: (entry) => escapeHtml(entry.scoreMetric || "—"),
     },
   ];
 
@@ -361,6 +407,11 @@ function getColumns() {
       label: "CI95",
       render: (entry) => metricCell(entry.ci95, formatConfidence),
     },
+    {
+      key: "otherScores",
+      label: "Other Scores",
+      render: (entry) => metricCell(entry, formatOtherScores),
+    },
   ];
 }
 
@@ -372,7 +423,7 @@ function renderColumnMode() {
   elements.pageShell.classList.toggle("columns-expanded", state.expandedColumns);
 
   const pills = state.expandedColumns
-    ? ["Includes modality", "Includes CI95"]
+    ? ["Includes modality", "Includes CI95", "Includes other speech scores"]
     : ["Base media leaderboard view"];
 
   elements.columnModePills.innerHTML = pills
@@ -418,7 +469,13 @@ function applyFilters() {
 
       return haystack.includes(search);
     })
-    .sort((left, right) => compareValues(left[sortMap[field]], right[sortMap[field]], direction));
+    // Entries without the sort value (ELO on the speech benchmarks) fall back
+    // to their rank inside their own leaderboard.
+    .sort(
+      (left, right) =>
+        compareValues(left[sortMap[field]], right[sortMap[field]], direction) ||
+        compareValues(left.rank, right.rank, "asc"),
+    );
 
   state.filtered = filtered;
   const totalPages = Math.max(1, Math.ceil(filtered.length / state.pageSize));

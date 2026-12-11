@@ -1,4 +1,6 @@
-- [ ] Add the remaining Artificial Analysis endpoints: audio, image, video, and others.
+- [x] Add the remaining Artificial Analysis free media endpoints: speech to speech, speech to text, video with audio, and music.
+- [ ] Log the Artificial Analysis quota headers (`X-RateLimit-Limit`, `X-RateLimit-Remaining`, `X-RateLimit-Reset`) on each upstream request, and consider using them in the budget Durable Object.
+  Note: the free quota is 100 requests per fixed 24-hour window that starts with the first request, shared by every key in the account scope. It is not a UTC day, so the local `80 per UTC day` cap only approximates it. A `429` carries `Retry-After` in seconds.
 - [ ] Persist the cache as a JSON object in D1.
 - [ ] Add a Time vs Price chart.
 - [ ] Add an Intelligence vs Price chart.

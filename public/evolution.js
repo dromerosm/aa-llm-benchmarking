@@ -143,14 +143,6 @@ function formatMoney(value) {
   return moneyFormat.format(value);
 }
 
-function formatPercent(value) {
-  if (value === null || value === undefined || Number.isNaN(value)) {
-    return "—";
-  }
-
-  return `${numberFormat.format(value)}%`;
-}
-
 const dayTickFormat = new Intl.DateTimeFormat("en-US", {
   month: "short",
   day: "numeric",
@@ -232,10 +224,6 @@ function readBootstrapPayload() {
 function formatTooltipMetric(value, formatter, suffix = "") {
   if (formatter === "money") {
     return formatMoney(value);
-  }
-
-  if (formatter === "percent") {
-    return formatPercent(value);
   }
 
   if (formatter === "date") {
@@ -1053,7 +1041,6 @@ function buildTooltipMarkup(model, colors) {
     ["Creator", model.creator || "—"],
     ["Release Date", formatTooltipMetric(model.releaseDate, "date")],
     ["AA Intelligence", formatTooltipMetric(model.intelligence)],
-    ["Coding", formatTooltipMetric(model.coding, "percent")],
     ["Blended USD/1M", formatTooltipMetric(model.priceBlended, "money")],
     ["Input USD/1M", formatTooltipMetric(model.priceInput, "money")],
     ["Output USD/1M", formatTooltipMetric(model.priceOutput, "money")],

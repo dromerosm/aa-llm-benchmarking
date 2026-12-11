@@ -3,10 +3,10 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Speech, Image & Video | Artificial Analysis Explorer</title>
+    <title>Speech, Image, Video & Music | Artificial Analysis Explorer</title>
     <meta
       name="description"
-      content="Explore the remaining Artificial Analysis free API endpoints for speech, image, and video in one aggregated leaderboard."
+      content="Explore the Artificial Analysis free API media leaderboards for speech, transcription, image, video, and music in one aggregated table."
     />
     <link rel="icon" href="/favicon.ico" sizes="any" type="image/x-icon" />
     <script src="/analytics.js"></script>
@@ -29,7 +29,7 @@
           <div class="page-nav-links">
             <a class="page-nav-link" href="/">LLM</a>
             <a class="page-nav-link" href="/evolution">Intelligence Timeline</a>
-            <a class="page-nav-link is-active" href="/speech-image-video">Speech, Image &amp; Video</a>
+            <a class="page-nav-link is-active" href="/speech-image-video">Speech, Image, Video &amp; Music</a>
           </div>
           <button id="theme-toggle" class="theme-toggle" aria-label="Toggle theme" type="button">
             <svg
@@ -77,7 +77,7 @@
       <header class="hero">
         <div class="hero-copy">
           <p class="eyebrow">Artificial Analysis / Media Endpoints</p>
-          <h1>Speech, Image &amp; Video</h1>
+          <h1>Speech, Image, Video &amp; Music</h1>
           <p class="hero-supporting-label">Powered by</p>
           <a
             class="hero-brand"
@@ -95,17 +95,17 @@
           </a>
           <div class="hero-meta" id="hero-meta"></div>
           <p class="hero-text">
-            This view aggregates the remaining public Artificial Analysis endpoints:
-            text to image, image editing, text to speech, text to video, and image
-            to video. It keeps the full response coverage from those endpoint
-            families in one table so you can filter by modality and creator
-            without switching between separate leaderboards.
+            This view brings together the free Artificial Analysis media
+            leaderboards: text to image, image editing, text to speech, speech to
+            speech, speech to text, text and image to video (with and without
+            audio), and instrumental and vocal music. Everything sits in one table,
+            so you can filter by leaderboard and creator without switching pages.
           </p>
           <div class="hero-attribution">
             <p class="hero-attribution-title">Methodology description</p>
             <p class="hero-attribution-text">
               Artificial Analysis independently benchmarks media model quality
-              with ELO-based comparisons and publishes the results through its
+              with ELO-based comparisons and speech benchmarks, and publishes the results through its
               free API. Attribution to Artificial Analysis is required when
               reusing the data.
             </p>
@@ -236,8 +236,24 @@
             <details>
               <summary>Endpoint Rank</summary>
               <p>
-                Position by ELO within each endpoint, so rank 1 can appear once
-                per endpoint family.
+                Position within each leaderboard by its headline metric, so rank 1
+                appears once per leaderboard. Lower AA-WER ranks higher.
+              </p>
+            </details>
+            <details>
+              <summary>Big Bench Audio</summary>
+              <p>
+                Share of spoken reasoning questions a speech to speech model answers
+                correctly. The expanded view adds Full-Duplex-Bench and τ-Voice
+                where Artificial Analysis reports them.
+              </p>
+            </details>
+            <details>
+              <summary>AA-WER</summary>
+              <p>
+                Artificial Analysis word error rate for speech to text: substituted,
+                missing, and inserted words relative to reference transcripts.
+                Lower is better.
               </p>
             </details>
             <details>

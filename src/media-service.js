@@ -1,30 +1,75 @@
 import { createSharedCache, paceUpstreamRequest, refreshShared } from "./shared-cache.js";
 
+// Each free leaderboard has one headline metric used to rank it. ELO is only
+// comparable inside one leaderboard; AA-WER is an error rate, so lower wins.
+const ELO_METRIC = { key: "elo", label: "ELO", higherIsBetter: true };
+
 const MEDIA_ENDPOINTS = [
   {
     id: "text-to-image",
     label: "Text to Image",
     modality: "Image",
+    metric: ELO_METRIC,
   },
   {
     id: "image-editing",
     label: "Image Editing",
     modality: "Image",
+    metric: ELO_METRIC,
   },
   {
     id: "text-to-speech",
     label: "Text to Speech",
     modality: "Speech",
+    metric: ELO_METRIC,
+  },
+  {
+    id: "speech-to-speech",
+    label: "Speech to Speech",
+    modality: "Speech",
+    metric: { key: "bba_score", label: "Big Bench Audio", higherIsBetter: true },
+  },
+  {
+    id: "speech-to-text",
+    label: "Speech to Text",
+    modality: "Speech",
+    metric: { key: "aa_wer_index", label: "AA-WER", higherIsBetter: false },
   },
   {
     id: "text-to-video",
     label: "Text to Video",
     modality: "Video",
+    metric: ELO_METRIC,
   },
   {
     id: "image-to-video",
     label: "Image to Video",
     modality: "Video",
+    metric: ELO_METRIC,
+  },
+  {
+    id: "text-to-video-audio",
+    label: "Text to Video with Audio",
+    modality: "Video",
+    metric: ELO_METRIC,
+  },
+  {
+    id: "image-to-video-audio",
+    label: "Image to Video with Audio",
+    modality: "Video",
+    metric: ELO_METRIC,
+  },
+  {
+    id: "music/instrumental",
+    label: "Music: Instrumental",
+    modality: "Music",
+    metric: ELO_METRIC,
+  },
+  {
+    id: "music/with-vocals",
+    label: "Music: With Vocals",
+    modality: "Music",
+    metric: ELO_METRIC,
   },
 ];
 
@@ -37,27 +82,46 @@ function buildEndpointUrl(endpoint) {
   return `${UPSTREAM_BASE_URL}/${endpoint.id}/models/free`;
 }
 
+function optionalNumber(value) {
+  return typeof value === "number" && Number.isFinite(value) ? value : null;
+}
+
 function normalizeMediaEntry(endpoint, entry, rank) {
   return {
     id: entry.id,
     name: entry.name,
-    slug: entry.slug,
+    slug: entry.slug ?? null,
     endpointId: endpoint.id,
     endpointLabel: endpoint.label,
     modality: endpoint.modality,
     creatorId: entry.model_creator?.id || "",
     creator: entry.model_creator?.name || "Unknown",
-    elo: entry.elo ?? null,
+    score: optionalNumber(entry[endpoint.metric.key]),
+    scoreMetric: endpoint.metric.label,
+    higherIsBetter: endpoint.metric.higherIsBetter,
+    elo: optionalNumber(entry.elo),
+    ci95: optionalNumber(entry.ci_95),
+    fdbScore: optionalNumber(entry.fdb_score),
+    tauVoiceScore: optionalNumber(entry.tau_voice_score),
     rank,
-    ci95: entry.ci_95 ?? null,
   };
 }
 
-// The free endpoints no longer send a rank, so rank each leaderboard by Elo.
+// The free endpoints send no rank, so rank each leaderboard by its headline metric.
 function rankEntries(endpoint, entries) {
+  const { key, higherIsBetter } = endpoint.metric;
+  const sign = higherIsBetter ? -1 : 1;
+  const value = (entry) => optionalNumber(entry[key]);
+
   return [...entries]
-    .sort((left, right) => (right.elo ?? -Infinity) - (left.elo ?? -Infinity))
-    .map((entry, index) => normalizeMediaEntry(endpoint, entry, entry.elo === null || entry.elo === undefined ? null : index + 1));
+    .sort((left, right) => {
+      const a = value(left);
+      const b = value(right);
+      if (a === null) return b === null ? 0 : 1;
+      if (b === null) return -1;
+      return sign * (a - b);
+    })
+    .map((entry, index) => normalizeMediaEntry(endpoint, entry, value(entry) === null ? null : index + 1));
 }
 
 async function fetchUpstreamEndpoint(endpoint, env, usage) {
@@ -100,6 +164,8 @@ async function fetchMediaPayload(env, usage) {
       id: endpoint.id,
       label: endpoint.label,
       modality: endpoint.modality,
+      scoreMetric: endpoint.metric.label,
+      higherIsBetter: endpoint.metric.higherIsBetter,
       count: Array.isArray(payload.data) ? payload.data.length : 0,
     })),
     entries,

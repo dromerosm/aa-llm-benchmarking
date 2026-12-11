@@ -531,8 +531,18 @@ function renderTable() {
     .join("");
 }
 
+// Payloads stored before the per-leaderboard metrics carry only `elo`. The
+// server keeps serving them until its next refresh, so read them as ELO scores.
+function normalizeEntry(entry) {
+  if (entry.scoreMetric) {
+    return entry;
+  }
+
+  return { ...entry, score: entry.elo ?? null, scoreMetric: "ELO", higherIsBetter: true };
+}
+
 function applyPayload(payload) {
-  state.entries = payload.entries || [];
+  state.entries = (payload.entries || []).map(normalizeEntry);
   state.apiStatus = payload.apiStatus ?? null;
   state.refreshedAt = payload.refreshedAt || null;
   state.endpoints = payload.endpoints || [];

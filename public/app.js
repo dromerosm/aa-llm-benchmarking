@@ -71,14 +71,6 @@ function formatMoney(value) {
   return moneyFormat.format(value);
 }
 
-function formatPercent(value) {
-  if (value === null || value === undefined || Number.isNaN(value)) {
-    return "—";
-  }
-
-  return `${numberFormat.format(value)}%`;
-}
-
 function formatDate(dateString) {
   if (!dateString) {
     return "—";
@@ -363,11 +355,6 @@ function getColumns() {
   }
 
   const expandedColumns = [
-    {
-      key: "coding",
-      label: "Coding",
-      render: (model) => metricCell(model.coding, formatPercent),
-    },
     {
       key: "priceInput",
       label: "Input Price",

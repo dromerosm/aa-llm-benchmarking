@@ -38,7 +38,6 @@ function normalizeModel(model) {
     creator: model.model_creator?.name || "Unknown",
     releaseDate: model.release_date || null,
     intelligence: evaluations.artificial_analysis_intelligence_index ?? null,
-    coding: evaluations.artificial_analysis_coding_index ?? null,
     priceBlended: blendedPrice(priceInput, priceOutput),
     priceInput,
     priceOutput,

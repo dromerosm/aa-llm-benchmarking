@@ -16,7 +16,7 @@ The project serves a static frontend from Cloudflare Assets and keeps model retr
 
 - `Leaderboard` view with filtering, sorting, pagination, and expandable metrics
 - `Intelligence Timeline` view with an SVG scatter plot by release date and intelligence
-- `Speech, Image & Video` view aggregating the remaining Artificial Analysis free API media endpoints with direct links to the original Artificial Analysis model pages
+- `Speech, Image, Video & Music` view aggregating the Artificial Analysis free API media endpoints, with links to the Artificial Analysis model pages or source leaderboards
 - Cloudflare Worker runtime entrypoint for public asset handling
 - Internal models Worker reachable only through a service binding
 - Wrangler configuration for local development and deployment
@@ -260,19 +260,25 @@ The app reads the free tier of the Artificial Analysis Data API v2. The legacy
 | Text to image | `/api/v2/media/text-to-image/models/free` |
 | Image editing | `/api/v2/media/image-editing/models/free` |
 | Text to speech | `/api/v2/media/text-to-speech/models/free` |
+| Speech to speech | `/api/v2/media/speech-to-speech/models/free` |
+| Speech to text | `/api/v2/media/speech-to-text/models/free` |
 | Text to video | `/api/v2/media/text-to-video/models/free` |
 | Image to video | `/api/v2/media/image-to-video/models/free` |
+| Text to video with audio | `/api/v2/media/text-to-video-audio/models/free` |
+| Image to video with audio | `/api/v2/media/image-to-video-audio/models/free` |
+| Music, instrumental | `/api/v2/media/music/instrumental/models/free` |
+| Music, with vocals | `/api/v2/media/music/with-vocals/models/free` |
 
 All requests send `API_KEY_AA` in the `x-api-key` header. Free keys get 100
 requests per 24-hour window, shared by every key in the same account scope. A
-full refresh costs one request per language model page (4 in October 2026) plus
-one per media endpoint.
+full refresh costs one request per language model page (4 in December 2026) plus
+one per media endpoint (11).
 
 The free responses leave out some fields the legacy API sent:
 
 - language models: per-benchmark scores (GPQA, MMLU-Pro, LiveCodeBench, HLE,
   SciCode, MATH-500, AIME), the Math index, and the blended price
-- media models: rank, appearances, release date, and category breakdowns
+- media models: rank, appearances, release date, and category breakdowns; speech to text and music entries also have no slug
 
 The Worker rebuilds the 3:1 blended price from input and output prices and
 ranks each media leaderboard by ELO. The other fields are no longer shown.
@@ -285,8 +291,8 @@ values average the run medians of each benchmark workload over the past 5 days
 so they are not directly comparable with the old medians. `performance_v3` is
 null when a model has no measurements in the latest window.
 
-The free tier documents `artificial_analysis_coding_index` as always null, so
-the Coding column stays empty on free keys.
+The free tier returns `artificial_analysis_coding_index` as null for every
+model, so the app no longer shows a Coding column.
 
 ## Data Model
 
@@ -307,7 +313,6 @@ The internal models Worker returns normalized upstream data shaped for the front
       "creator": "OpenAI",
       "releaseDate": "2026-03-17",
       "intelligence": 44,
-      "coding": 43.9,
       "priceBlended": 0.463,
       "priceInput": 0.2,
       "priceOutput": 1.25,
@@ -341,7 +346,7 @@ Upstream data is refreshed on a schedule, not by visitors:
 - each run asks the `UpstreamBudgetCoordinator` Durable Object how old the stored payload is, and only calls Artificial Analysis when it is 6 hours old, so the model list and the media leaderboards refresh about 4 times a day each
 - a failed refresh is retried on the next run, 15 minutes later
 - the refreshed payload is stored in the Durable Object, which is the single copy shared by every data center
-- upstream requests are capped at `80` per UTC day and paced at least 3 seconds apart; a full refresh of both payloads uses 9 requests, leaving room for local development inside the free quota of 100
+- upstream requests are capped at `80` per UTC day and paced at least 3 seconds apart; a full refresh of both payloads uses 15 requests, so four refreshes a day use about 60 and leave room for local development inside the free quota of 100
 
 Visitor requests only read, in this order:
 
@@ -442,16 +447,17 @@ The timeline view includes:
 - PNG export of the current chart view
 - SVG chart rendering without external charting libraries
 
-### Speech, Image & Video
+### Speech, Image, Video & Music
 
 The media view includes:
 
-- one aggregated table across text-to-image, image-editing, text-to-speech, text-to-video, and image-to-video
-- model-name links to the original Artificial Analysis model page when the upstream entry exposes a slug
+- one aggregated table across text to image, image editing, text to speech, speech to speech, speech to text, text and image to video (with and without audio), and instrumental and vocal music
+- a headline score per leaderboard: ELO for the arenas, Big Bench Audio for speech to speech, and AA-WER (lower is better) for speech to text
+- model-name links to the Artificial Analysis model page for text to speech, and to the source leaderboard for the other endpoints, which have no per-model pages
 - endpoint and creator filters
-- per-modality ELO leaders
-- sortable ELO and rank columns, with rank computed from ELO inside each endpoint
-- expandable columns for modality and CI95
+- one leader card per leaderboard family
+- sortable ELO and rank columns, with rank computed from the headline score inside each endpoint
+- expandable columns for modality, CI95, and the extra speech to speech scores (Full-Duplex-Bench, τ-Voice)
 - pagination
 
 ## Validation

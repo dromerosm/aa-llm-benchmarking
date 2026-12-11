@@ -493,7 +493,7 @@ function renderTable() {
     .map(
       (model) => `
         <tr>
-          ${columns.map((column) => `<td>${column.render(model)}</td>`).join("")}
+          ${columns.map((column) => `<td class="col-${column.key}">${column.render(model)}</td>`).join("")}
         </tr>
       `,
     )

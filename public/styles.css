@@ -1305,6 +1305,15 @@ td {
   font-size: 0.95rem;
 }
 
+/* Keep values, units and dates on one line; only the model name may wrap. */
+td[class^="col-"]:not(.col-name) {
+  white-space: nowrap;
+}
+
+td.col-name {
+  min-width: 220px;
+}
+
 th {
   position: sticky;
   top: 0;
